@@ -1,0 +1,45 @@
+name: Notification Service CI
+on:
+  push:
+    branches:
+      - main
+
+defaults:
+  run:
+    working-directory: ex05/notification-service
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Java from .java-version
+        uses: actions/setup-java@v6
+        with:
+          # Single source of truth: the version the developers use, also read by build.gradle
+          java-version-file: ex05/notification-service/.java-version
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Show Java versions
+        run: |
+          echo "Project requires Java $(cat .java-version)"
+          java -version
+
+      - name: Test and build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew test bootJar
+
+      - name: Check class file version
+        run: |
+          unzip -o -q build/libs/*.jar 'BOOT-INF/classes/com/quickbite/notificationservice/NotificationServiceApplication.class' -d /tmp/check
+          javap -v /tmp/check/BOOT-INF/classes/com/quickbite/notificationservice/NotificationServiceApplication.class | grep 'major version'
+
+      - name: Smoke test the jar on the CI runtime
+        run: |
+          java -jar build/libs/*.jar &
+          for i in $(seq 30); do curl -sf localhost:8080/api/notifications/ping && exit 0; sleep 1; done
+          exit 1
