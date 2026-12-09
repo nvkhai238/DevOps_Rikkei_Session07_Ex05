@@ -1,0 +1,42 @@
+== Lab (Ubuntu 24.04): jar built with Java 21, run with Java 17 and 21
+root@rikkei-lab:/quickbite-project# /usr/lib/jvm/java-21-openjdk-amd64/bin/java -version 2>&1 | head -1; /usr/lib/jvm/java-17-openjdk-amd64/bin/java -version 2>&1 | head -1
+openjdk version "21.0.13.1" 2026-11-17
+openjdk version "17.0.21.1" 2026-11-17
+root@rikkei-lab:/quickbite-project# grep -A2 toolchain build.gradle
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+root@rikkei-lab:/quickbite-project# ls build/libs
+notification-service-0.0.1-SNAPSHOT.jar
+root@rikkei-lab:/quickbite-project# cd /tmp && unzip -o -q /quickbite-project/build/libs/notification-service-0.0.1-SNAPSHOT.jar BOOT-INF/classes/com/quickbite/notificationservice/NotificationController.class && /usr/lib/jvm/java-17-openjdk-amd64/bin/javap -v BOOT-INF/classes/com/quickbite/notificationservice/NotificationController.class | grep major
+  major version: 65
+root@rikkei-lab:/quickbite-project# /usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar build/libs/notification-service-0.0.1-SNAPSHOT.jar
+Exception in thread "main" java.lang.UnsupportedClassVersionError: com/quickbite/notificationservice/NotificationServiceApplication has been compiled by a more recent version of the Java Runtime (class file version 65.0), this version of the Java Runtime only recognizes class file versions up to 61.0
+	at java.base/java.lang.ClassLoader.defineClass1(Native Method)
+	at java.base/java.lang.ClassLoader.defineClass(ClassLoader.java:1017)
+	at java.base/java.security.SecureClassLoader.defineClass(SecureClassLoader.java:150)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.defineClass(JarUrlClassLoader.java:144)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader$NestedOnlyOptimizedLoader.defineClass(JarUrlClassLoader.java:356)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader$NestedOnlyOptimizedLoader.findClass(JarUrlClassLoader.java:303)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.findClass(JarUrlClassLoader.java:110)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:592)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.loadClass(JarUrlClassLoader.java:123)
+	at org.springframework.boot.loader.launch.LaunchedClassLoader.loadClass(LaunchedClassLoader.java:79)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525)
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:469)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:87)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:52)
+	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:28)
+(exit 1)
+root@rikkei-lab:/quickbite-project# /usr/lib/jvm/java-21-openjdk-amd64/bin/java -jar build/libs/notification-service-0.0.1-SNAPSHOT.jar &   # same jar, Java 21 runtime
+root@rikkei-lab:/quickbite-project# curl -s localhost:8080/api/notifications/ping; echo
+{"service":"notification-service","status":"UP","java":"21.0.13.1+2-1-24.04.1-Ubuntu"}
+
+== GitHub Actions run 48429976158
+completed	success	DevOps_Rikkei_Session07_Ex05	Notification Service CI	main	push	48429976158	1m3s	2026-12-09T23:23:23Z
+build	Show Java versions	2026-12-09T23:23:35.0077598Z Project requires Java 21
+build	Show Java versions	2026-12-09T23:23:36.3841110Z openjdk version "21.0.13.1" 2026-11-17 LTS
+build	Test and build	2026-12-09T23:24:12.0526796Z BUILD SUCCESSFUL in 35s
+build	Check class file version	2026-12-09T23:24:12.4215518Z ^[[36;1mjavap -v /tmp/check/BOOT-INF/classes/com/quickbite/notificationservice/NotificationServiceApplication.class | grep 'major version'^[
+build	Check class file version	2026-12-09T23:24:12.8912283Z   major version: 65
